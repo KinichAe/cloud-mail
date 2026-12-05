@@ -48,34 +48,34 @@ index a46ff41..8c19feb 100644
 +++ b/mail-worker/src/email/email.js
 @@ -87,7 +87,7 @@ export async function email(message, env, ctx) {
  
-			let { banEmail, availDomain } = await roleService.selectByUserId({ env: env }, account.userId);
+ 			let { banEmail, availDomain } = await roleService.selectByUserId({ env: env }, account.userId);
  
 -			if (!roleService.hasAvailDomainPerm(availDomain, message.to)) {
 +			if (!roleService.hasAvailDomainPerm(availDomain, message.to, env.subdomain_register === 'true')) {
-				message.setReject('The recipient is not authorized to use this domain.');
-				return;
-			}
+ 				message.setReject('The recipient is not authorized to use this domain.');
+ 				return;
+ 			}
 diff --git a/mail-worker/src/service/account-service.js b/mail-worker/src/service/account-service.js
 index c90d425..e367cbe 100644
 --- a/mail-worker/src/service/account-service.js
 +++ b/mail-worker/src/service/account-service.js
 @@ -35,7 +35,7 @@ const accountService = {
-			throw new BizError(t('notEmail'));
-		}
+ 			throw new BizError(t('notEmail'));
+ 		}
  
 -		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
 +		if (!emailUtils.isAllowedDomain(c.env, email)) {
-			throw new BizError(t('notExistDomain'));
-		}
+ 			throw new BizError(t('notExistDomain'));
+ 		}
  
 @@ -75,7 +75,7 @@ const accountService = {
-				if(userAccountCount >= roleRow.accountCount) throw new BizError(t('accountLimit'), 403);
-			}
+ 				if(userAccountCount >= roleRow.accountCount) throw new BizError(t('accountLimit'), 403);
+ 			}
  
 -			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email)) {
 +			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email, c.env.subdomain_register === 'true')) {
-				throw new BizError(t('noDomainPermAdd'),403)
-			}
+ 				throw new BizError(t('noDomainPermAdd'),403)
+ 			}
  
 diff --git a/mail-worker/src/service/email-service.js b/mail-worker/src/service/email-service.js
 index a87fcec..0d182c9 100644
@@ -83,121 +83,121 @@ index a87fcec..0d182c9 100644
 +++ b/mail-worker/src/service/email-service.js
 @@ -491,7 +491,7 @@ const emailService = {
  
-		if (c.env.admin !== userRow.email) {
-			//用户没有这个域名的使用权限
+ 		if (c.env.admin !== userRow.email) {
+ 			//用户没有这个域名的使用权限
 -			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, accountRow.email)) {
 +			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, accountRow.email, c.env.subdomain_register === 'true')) {
-				throw new BizError(t('noDomainPermSend'),403)
-			}
+ 				throw new BizError(t('noDomainPermSend'),403)
+ 			}
  
 @@ -1012,7 +1012,7 @@ const emailService = {
-				//如果收件人没有这个域名的使用权限和有邮件拦截，就把邮件改为拒收状态
-				if (email !== c.env.admin) {
+ 				//如果收件人没有这个域名的使用权限和有邮件拦截，就把邮件改为拒收状态
+ 				if (email !== c.env.admin) {
  
 -					if (!roleService.hasAvailDomainPerm(availDomain, email)) {
 +					if (!roleService.hasAvailDomainPerm(availDomain, email, c.env.subdomain_register === 'true')) {
-						emailValues.status = emailConst.status.BOUNCED;
-						emailValues.message = `The recipient <${email}> is not authorized to use this domain.`;
-					} else if(roleService.isBanEmail(banEmail, sendEmailData.sendEmail)) {
+ 						emailValues.status = emailConst.status.BOUNCED;
+ 						emailValues.message = `The recipient <${email}> is not authorized to use this domain.`;
+ 					} else if(roleService.isBanEmail(banEmail, sendEmailData.sendEmail)) {
 diff --git a/mail-worker/src/service/login-service.js b/mail-worker/src/service/login-service.js
 index bbfadd2..8a4b285 100644
 --- a/mail-worker/src/service/login-service.js
 +++ b/mail-worker/src/service/login-service.js
 @@ -61,7 +61,7 @@ const loginService = {
-			throw new BizError(t('pwdMinLength'));
-		}
+ 			throw new BizError(t('pwdMinLength'));
+ 		}
  
 -		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
 +		if (!emailUtils.isAllowedDomain(c.env, email)) {
-			throw new BizError(t('notEmailDomain'));
-		}
+ 			throw new BizError(t('notEmailDomain'));
+ 		}
  
 @@ -100,7 +100,7 @@ const loginService = {
  
-		const roleRow = await roleService.selectById(c, type || defType);
+ 		const roleRow = await roleService.selectById(c, type || defType);
  
 -		if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email)) {
 +		if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email, c.env.subdomain_register === 'true')) {
  
-			if (type) {
-				throw new BizError(t('noDomainPermRegKey'),403)
+ 			if (type) {
+ 				throw new BizError(t('noDomainPermRegKey'),403)
 @@ -196,7 +196,7 @@ const loginService = {
  
-	async useDefaultRole(c, email) {
-		const defaultRole = await roleService.selectDefaultRole(c)
+ 	async useDefaultRole(c, email) {
+ 		const defaultRole = await roleService.selectDefaultRole(c)
 -		if (!roleService.hasAvailDomainPerm(defaultRole.availDomain, email)) {
 +		if (!roleService.hasAvailDomainPerm(defaultRole.availDomain, email, c.env.subdomain_register === 'true')) {
-			throw new BizError(t('noDomainPermReg'), 403)
-		}
-		return defaultRole.roleId
+ 			throw new BizError(t('noDomainPermReg'), 403)
+ 		}
+ 		return defaultRole.roleId
 diff --git a/mail-worker/src/service/public-service.js b/mail-worker/src/service/public-service.js
 index 63a8b9c..581b1a8 100644
 --- a/mail-worker/src/service/public-service.js
 +++ b/mail-worker/src/service/public-service.js
 @@ -105,7 +105,7 @@ const publicService = {
-				throw new BizError(t('notEmail'));
-			}
+ 				throw new BizError(t('notEmail'));
+ 			}
  
 -			if (!c.env.domain.includes(emailUtils.getDomain(emailRow.email))) {
 +			if (!emailUtils.isAllowedDomain(c.env, emailRow.email)) {
-				throw new BizError(t('notEmailDomain'));
-			}
+ 				throw new BizError(t('notEmailDomain'));
+ 			}
  
 diff --git a/mail-worker/src/service/role-service.js b/mail-worker/src/service/role-service.js
 index 04323c9..1e6d487 100644
 --- a/mail-worker/src/service/role-service.js
 +++ b/mail-worker/src/service/role-service.js
 @@ -154,7 +154,7 @@ const roleService = {
-		return orm(c).select(role).from(user).leftJoin(role, eq(role.roleId, user.type)).where(eq(user.userId, userId)).get();
-	},
+ 		return orm(c).select(role).from(user).leftJoin(role, eq(role.roleId, user.type)).where(eq(user.userId, userId)).get();
+ 	},
  
 -	hasAvailDomainPerm(availDomain, email) {
 +	hasAvailDomainPerm(availDomain, email, allowSub = false) {
  
-		availDomain = availDomain.split(',').filter(item => item !== '');
+ 		availDomain = availDomain.split(',').filter(item => item !== '');
  
 @@ -165,7 +165,7 @@ const roleService = {
-		const availIndex = availDomain.findIndex(item => {
-			const domain = emailUtils.getDomain(email.toLowerCase());
-			const availDomainItem = item.toLowerCase();
+ 		const availIndex = availDomain.findIndex(item => {
+ 			const domain = emailUtils.getDomain(email.toLowerCase());
+ 			const availDomainItem = item.toLowerCase();
 -			return domain === availDomainItem
 +			return emailUtils.matchDomainPerm(domain, availDomainItem, allowSub)
-		})
+ 		})
  
-		return availIndex > -1
+ 		return availIndex > -1
 diff --git a/mail-worker/src/service/setting-service.js b/mail-worker/src/service/setting-service.js
 index 1f26442..0564670 100644
 --- a/mail-worker/src/service/setting-service.js
 +++ b/mail-worker/src/service/setting-service.js
 @@ -49,6 +49,8 @@ const settingService = {
  
-		domainList = domainList.map(item => '@' + item);
-		setting.domainList = domainList;
+ 		domainList = domainList.map(item => '@' + item);
+ 		setting.domainList = domainList;
 +		// [patch: subdomain-register] Lets the frontend offer custom subdomain input.
 +		setting.subdomainRegister = c.env.subdomain_register === 'true';
  
-		let projectLink = c.env.project_link;
-		if (typeof projectLink === 'string' && projectLink === 'false') {
+ 		let projectLink = c.env.project_link;
+ 		if (typeof projectLink === 'string' && projectLink === 'false') {
 diff --git a/mail-worker/src/service/user-service.js b/mail-worker/src/service/user-service.js
 index 0c9d4a0..61360bf 100644
 --- a/mail-worker/src/service/user-service.js
 +++ b/mail-worker/src/service/user-service.js
 @@ -368,7 +368,7 @@ const userService = {
  
-		let { email, type, password } = params;
+ 		let { email, type, password } = params;
  
 -		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
 +		if (!emailUtils.isAllowedDomain(c.env, email)) {
-			throw new BizError(t('notEmailDomain'));
-		}
+ 			throw new BizError(t('notEmailDomain'));
+ 		}
  
 diff --git a/mail-worker/src/utils/email-utils.js b/mail-worker/src/utils/email-utils.js
 index c1afc47..6bd1264 100644
 --- a/mail-worker/src/utils/email-utils.js
 +++ b/mail-worker/src/utils/email-utils.js
 @@ -8,6 +8,40 @@ const emailUtils = {
-		return parts.length === 2 ? parts[1] : '';
-	},
+ 		return parts.length === 2 ? parts[1] : '';
+ 	},
  
 +	getDomainList(env) {
 +		let list = env?.domain;
