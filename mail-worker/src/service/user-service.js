@@ -368,7 +368,7 @@ const userService = {
 
 		let { email, type, password } = params;
 
-		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
+		if (!emailUtils.isAllowedDomain(c.env, email)) {
 			throw new BizError(t('notEmailDomain'));
 		}
 

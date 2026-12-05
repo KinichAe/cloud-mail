@@ -27,6 +27,8 @@
                     v-model="suffix"
                     :placeholder="$t('select')"
                     class="select"
+                    filterable
+                    :allow-create="!!settingStore.settings.subdomainRegister"
                 >
                   <el-option
                       v-for="item in domainList"
@@ -70,6 +72,8 @@
                     v-model="suffix"
                     :placeholder="$t('select')"
                     class="select"
+                    filterable
+                    :allow-create="!!settingStore.settings.subdomainRegister"
                 >
                   <el-option
                       v-for="item in domainList"
@@ -125,6 +129,8 @@
                   v-model="suffix"
                   :placeholder="$t('select')"
                   class="select"
+                    filterable
+                    :allow-create="!!settingStore.settings.subdomainRegister"
               >
                 <el-option
                     v-for="item in domainList"

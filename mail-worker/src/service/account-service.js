@@ -35,7 +35,7 @@ const accountService = {
 			throw new BizError(t('notEmail'));
 		}
 
-		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
+		if (!emailUtils.isAllowedDomain(c.env, email)) {
 			throw new BizError(t('notExistDomain'));
 		}
 
@@ -75,7 +75,7 @@ const accountService = {
 				if(userAccountCount >= roleRow.accountCount) throw new BizError(t('accountLimit'), 403);
 			}
 
-			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email)) {
+			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email, c.env.subdomain_register === 'true')) {
 				throw new BizError(t('noDomainPermAdd'),403)
 			}
 

@@ -8,6 +8,40 @@ const emailUtils = {
 		return parts.length === 2 ? parts[1] : '';
 	},
 
+		getDomainList(env) {
+		let list = env?.domain;
+		if (typeof list === 'string') {
+			try { list = JSON.parse(list); } catch { list = [list]; }
+		}
+		if (!Array.isArray(list)) return [];
+		return list.map(item => String(item).toLowerCase());
+	},
+
+	// [patch: subdomain-register] Domain check for registration / add-account / add-user.
+	// Exact match against the configured domain list always passes (original behavior).
+	// Only when the Worker variable subdomain_register is exactly 'true' does an address
+	// under any subdomain of a listed domain also pass. Variable unset or any other
+	// value = behavior identical to upstream.
+	isAllowedDomain(env, email) {
+		const domain = this.getDomain(email).toLowerCase();
+		if (!domain) return false;
+		const list = this.getDomainList(env);
+		if (list.includes(domain)) return true;
+		if (env?.subdomain_register !== 'true') return false;
+		return list.some(item => domain.endsWith('.' + item));
+	},
+
+	// [patch: subdomain-register] Role avail_domain matching. Exact match always passes
+	// (original behavior); allowSub=true (driven by the subdomain_register variable)
+	// also matches any subdomain of a listed domain.
+	matchDomainPerm(domain, availDomainItem, allowSub = false) {
+		domain = String(domain || '').toLowerCase();
+		availDomainItem = String(availDomainItem || '').toLowerCase();
+		if (domain === availDomainItem) return true;
+		if (!allowSub) return false;
+		return domain.endsWith('.' + availDomainItem);
+	},
+
 	getName(email) {
 		if (typeof email !== 'string') return '';
 		const parts = email.trim().split('@');

@@ -154,7 +154,7 @@ const roleService = {
 		return orm(c).select(role).from(user).leftJoin(role, eq(role.roleId, user.type)).where(eq(user.userId, userId)).get();
 	},
 
-	hasAvailDomainPerm(availDomain, email) {
+	hasAvailDomainPerm(availDomain, email, allowSub = false) {
 
 		availDomain = availDomain.split(',').filter(item => item !== '');
 
@@ -165,7 +165,7 @@ const roleService = {
 		const availIndex = availDomain.findIndex(item => {
 			const domain = emailUtils.getDomain(email.toLowerCase());
 			const availDomainItem = item.toLowerCase();
-			return domain === availDomainItem
+			return emailUtils.matchDomainPerm(domain, availDomainItem, allowSub)
 		})
 
 		return availIndex > -1

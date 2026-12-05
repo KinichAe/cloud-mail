@@ -48,7 +48,9 @@ const settingService = {
 		}
 
 		domainList = domainList.map(item => '@' + item);
-		setting.domainList = domainList;
+				setting.domainList = domainList;
+		// [patch: subdomain-register] Lets the frontend offer custom subdomain input.
+		setting.subdomainRegister = c.env.subdomain_register === 'true';
 
 		let projectLink = c.env.project_link;
 		if (typeof projectLink === 'string' && projectLink === 'false') {

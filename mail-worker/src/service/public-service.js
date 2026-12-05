@@ -105,7 +105,7 @@ const publicService = {
 				throw new BizError(t('notEmail'));
 			}
 
-			if (!c.env.domain.includes(emailUtils.getDomain(emailRow.email))) {
+			if (!emailUtils.isAllowedDomain(c.env, emailRow.email)) {
 				throw new BizError(t('notEmailDomain'));
 			}
 

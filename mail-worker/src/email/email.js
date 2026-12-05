@@ -87,7 +87,7 @@ export async function email(message, env, ctx) {
 
 			let { banEmail, availDomain } = await roleService.selectByUserId({ env: env }, account.userId);
 
-			if (!roleService.hasAvailDomainPerm(availDomain, message.to)) {
+			if (!roleService.hasAvailDomainPerm(availDomain, message.to, env.subdomain_register === 'true')) {
 				message.setReject('The recipient is not authorized to use this domain.');
 				return;
 			}

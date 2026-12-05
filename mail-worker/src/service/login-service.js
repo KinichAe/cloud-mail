@@ -61,7 +61,7 @@ const loginService = {
 			throw new BizError(t('pwdMinLength'));
 		}
 
-		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
+		if (!emailUtils.isAllowedDomain(c.env, email)) {
 			throw new BizError(t('notEmailDomain'));
 		}
 
@@ -100,7 +100,7 @@ const loginService = {
 
 		const roleRow = await roleService.selectById(c, type || defType);
 
-		if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email)) {
+		if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email, c.env.subdomain_register === 'true')) {
 
 			if (type) {
 				throw new BizError(t('noDomainPermRegKey'),403)
@@ -196,7 +196,7 @@ const loginService = {
 
 	async useDefaultRole(c, email) {
 		const defaultRole = await roleService.selectDefaultRole(c)
-		if (!roleService.hasAvailDomainPerm(defaultRole.availDomain, email)) {
+		if (!roleService.hasAvailDomainPerm(defaultRole.availDomain, email, c.env.subdomain_register === 'true')) {
 			throw new BizError(t('noDomainPermReg'), 403)
 		}
 		return defaultRole.roleId

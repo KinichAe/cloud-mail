@@ -491,7 +491,7 @@ const emailService = {
 
 		if (c.env.admin !== userRow.email) {
 			//用户没有这个域名的使用权限
-			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, accountRow.email)) {
+			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, accountRow.email, c.env.subdomain_register === 'true')) {
 				throw new BizError(t('noDomainPermSend'),403)
 			}
 
@@ -1012,7 +1012,7 @@ const emailService = {
 				//如果收件人没有这个域名的使用权限和有邮件拦截，就把邮件改为拒收状态
 				if (email !== c.env.admin) {
 
-					if (!roleService.hasAvailDomainPerm(availDomain, email)) {
+					if (!roleService.hasAvailDomainPerm(availDomain, email, c.env.subdomain_register === 'true')) {
 						emailValues.status = emailConst.status.BOUNCED;
 						emailValues.message = `The recipient <${email}> is not authorized to use this domain.`;
 					} else if(roleService.isBanEmail(banEmail, sendEmailData.sendEmail)) {
