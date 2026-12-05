@@ -178,6 +178,14 @@ index 1f26442..0564670 100644
  
  		let projectLink = c.env.project_link;
  		if (typeof projectLink === 'string' && projectLink === 'false') {
+@@ -220,6 +222,7 @@ const settingService = {
+ 			background: settingRow.background,
+ 			loginOpacity: settingRow.loginOpacity,
+ 			domainList: settingRow.loginDomain === 1 && !token ? [] : settingRow.domainList,
++			subdomainRegister: settingRow.subdomainRegister,
+ 			regKey: settingRow.regKey,
+ 			regVerifyOpen: settingRow.regVerifyOpen,
+ 			addVerifyOpen: settingRow.addVerifyOpen,
 diff --git a/mail-worker/src/service/user-service.js b/mail-worker/src/service/user-service.js
 index 0c9d4a0..61360bf 100644
 --- a/mail-worker/src/service/user-service.js
