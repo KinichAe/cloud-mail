@@ -29,6 +29,7 @@ jobs:
       AI_MODEL: ${{ secrets.AI_MODEL || vars.AI_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast' }}
       EMAIL: ${{ secrets.EMAIL || vars.EMAIL }}
       ANALYSIS_CACHE: ${{ secrets.ANALYSIS_CACHE || vars.ANALYSIS_CACHE || false }}
+      SUBDOMAIN_REGISTER: ${{ secrets.SUBDOMAIN_REGISTER || vars.SUBDOMAIN_REGISTER || 'true' }}
 
 
     outputs:
@@ -38,6 +39,9 @@ jobs:
     steps:
       - name: 🚚 Checkout repository
         uses: actions/checkout@v4
+
+      - name: Apply local patches
+        run: bash patches/apply.sh
 
       - name: ⚙ Set up pnpm
         uses: pnpm/action-setup@v4.1.0
@@ -129,6 +133,7 @@ jobs:
           sed -i "s|\${LINUXDO_CLIENT_ID}|${LINUXDO_CLIENT_ID}|g" "$CONFIG_FILE"
           sed -i "s|\${LINUXDO_CLIENT_SECRET}|${LINUXDO_CLIENT_SECRET}|g" "$CONFIG_FILE"
           sed -i "s|\${LINUXDO_CALLBACK_URL}|${LINUXDO_CALLBACK_URL}|g" "$CONFIG_FILE"
+          sed -i "s|\${SUBDOMAIN_REGISTER}|${SUBDOMAIN_REGISTER}|g" "$CONFIG_FILE"
           
           echo "✅ Environment setup completed."
 
