@@ -1,16 +1,75 @@
 diff --git a/mail-vue/src/layout/account/index.vue b/mail-vue/src/layout/account/index.vue
-index f7876d4..c827786 100644
+index f7876d4..387be98 100644
 --- a/mail-vue/src/layout/account/index.vue
 +++ b/mail-vue/src/layout/account/index.vue
-@@ -85,6 +85,8 @@
+@@ -85,6 +85,9 @@
                    v-model="addForm.suffix"
                    :placeholder="$t('select')"
                    class="select"
 +                  filterable
 +                  :allow-create="!!settingStore.settings.subdomainRegister"
++                  @change="customSuffix = ''"
                >
                  <el-option
                      v-for="item in domainList"
+@@ -100,6 +103,20 @@
+             </div>
+           </template>
+         </el-input>
++        <!-- [patch: subdomain-register] The preset select above is visually hidden
++             (opacity: 0; pointer-events: none), so its allow-create input can never
++             be typed into. This visible input lets users enter a custom subdomain
++             suffix (e.g. @mail.oopp.si) when subdomain registration is enabled. -->
++        <el-input
++            v-if="settingStore.settings.subdomainRegister"
++            v-model="customSuffix"
++            class="custom-suffix"
++            type="text"
++            placeholder="或输入自定义子域名后缀，如 @mail.oopp.si"
++            autocomplete="off"
++            @input="onCustomSuffix"
++            @keyup.enter="submit"
++        />
+         <el-button class="btn" type="primary" @click="submit" :loading="addLoading"
+         >{{ $t('add') }}
+         </el-button>
+@@ -206,6 +223,15 @@ const openSelect = () => {
+   mySelect.value.toggleMenu()
+ }
+ 
++// [patch: subdomain-register] Custom subdomain suffix typed by the user;
++// overrides the preset-domain select. Normalized to "@sub.domain" form.
++const customSuffix = ref('')
++const onCustomSuffix = (val) => {
++  let v = (val || '').trim().toLowerCase()
++  if (v && !v.startsWith('@')) v = '@' + v
++  addForm.suffix = v || settingStore.domainList[0]
++}
++
+ async function recoverTurnstile() {
+   if (turnstileRecoveryAttempted) return
+   turnstileRecoveryAttempted = true
+@@ -365,7 +391,8 @@ function changeAccount(account) {
+ }
+ 
+ function add() {
+-  addForm.suffix = addForm.suffix || settingStore.domainList[0]
++  customSuffix.value = ''
++  addForm.suffix = settingStore.domainList[0]
+   showAdd.value = true
+   setTimeout(() => {
+     addRef.value.focus()
+@@ -683,6 +710,10 @@ path[fill="#ffdda1"] {
+   pointer-events: none;
+ }
+ 
++.custom-suffix {
++  margin-top: 10px;
++}
++
+ :deep(.el-pagination .el-select) {
+   width: 100px;
+   background: var(--el-bg-color);
 diff --git a/mail-vue/src/views/login/index.vue b/mail-vue/src/views/login/index.vue
 index 9334234..5ee2b7b 100644
 --- a/mail-vue/src/views/login/index.vue
@@ -166,7 +225,7 @@ index 04323c9..1e6d487 100644
  
  		return availIndex > -1
 diff --git a/mail-worker/src/service/setting-service.js b/mail-worker/src/service/setting-service.js
-index 1f26442..0564670 100644
+index 1f26442..df496be 100644
 --- a/mail-worker/src/service/setting-service.js
 +++ b/mail-worker/src/service/setting-service.js
 @@ -49,6 +49,8 @@ const settingService = {
