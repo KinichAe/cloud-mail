@@ -1,5 +1,5 @@
 diff --git a/mail-vue/src/layout/account/index.vue b/mail-vue/src/layout/account/index.vue
-index f7876d4..387be98 100644
+index f7876d4..abbe4e0 100644
 --- a/mail-vue/src/layout/account/index.vue
 +++ b/mail-vue/src/layout/account/index.vue
 @@ -85,6 +85,9 @@
@@ -8,7 +8,7 @@ index f7876d4..387be98 100644
                    class="select"
 +                  filterable
 +                  :allow-create="!!settingStore.settings.subdomainRegister"
-+                  @change="customSuffix = ''"
++                  @change="onPresetChange"
                >
                  <el-option
                      v-for="item in domainList"
@@ -25,7 +25,7 @@ index f7876d4..387be98 100644
 +            v-model="customSuffix"
 +            class="custom-suffix"
 +            type="text"
-+            placeholder="或输入自定义子域名后缀，如 @mail.oopp.si"
++            placeholder="只填 mail 即可按上方域名自动匹配，或填完整后缀 @mail.oopp.si"
 +            autocomplete="off"
 +            @input="onCustomSuffix"
 +            @keyup.enter="submit"
@@ -33,33 +33,69 @@ index f7876d4..387be98 100644
          <el-button class="btn" type="primary" @click="submit" :loading="addLoading"
          >{{ $t('add') }}
          </el-button>
-@@ -206,6 +223,15 @@ const openSelect = () => {
+@@ -180,6 +197,9 @@ const addForm = reactive({
+   email: '',
+   suffix: settingStore.domainList[0]
+ })
++// [patch: subdomain-register] Last preset domain chosen in the select;
++// bare custom-suffix labels are matched against it (see onCustomSuffix).
++const presetSuffix = ref(settingStore.domainList[0] || '')
+ let skeletonRows = 10
+ const queryParams = {
+   size: 30
+@@ -199,6 +219,9 @@ watch(() => settingStore.domainList, (list) => {
+   if (!addForm.suffix && list.length > 0) {
+     addForm.suffix = list[0]
+   }
++  if (!presetSuffix.value && list.length > 0) {
++    presetSuffix.value = list[0]
++  }
+ }, {immediate: true})
+ 
+ 
+@@ -206,6 +229,30 @@ const openSelect = () => {
    mySelect.value.toggleMenu()
  }
  
 +// [patch: subdomain-register] Custom subdomain suffix typed by the user;
-+// overrides the preset-domain select. Normalized to "@sub.domain" form.
++// overrides the preset-domain select. A bare label ("mail") is matched
++// against the currently selected preset domain, giving "@mail.<preset>";
++// a full suffix ("@mail.oopp.si" or "mail.oopp.si") is used as-is.
 +const customSuffix = ref('')
++const onPresetChange = () => {
++  presetSuffix.value = addForm.suffix
++  customSuffix.value = ''
++}
 +const onCustomSuffix = (val) => {
 +  let v = (val || '').trim().toLowerCase()
-+  if (v && !v.startsWith('@')) v = '@' + v
-+  addForm.suffix = v || settingStore.domainList[0]
++  if (v.startsWith('@')) v = v.slice(1)
++  if (!v) {
++    addForm.suffix = presetSuffix.value || settingStore.domainList[0]
++    return
++  }
++  const known = settingStore.domainList.some(d => {
++    const dd = (d || '').replace(/^@/, '')
++    return dd && (v === dd || v.endsWith('.' + dd))
++  })
++  const base = (presetSuffix.value || settingStore.domainList[0] || '').replace(/^@/, '')
++  addForm.suffix = known ? '@' + v : '@' + v + '.' + base
 +}
 +
  async function recoverTurnstile() {
    if (turnstileRecoveryAttempted) return
    turnstileRecoveryAttempted = true
-@@ -365,7 +391,8 @@ function changeAccount(account) {
+@@ -365,7 +412,9 @@ function changeAccount(account) {
  }
  
  function add() {
 -  addForm.suffix = addForm.suffix || settingStore.domainList[0]
 +  customSuffix.value = ''
++  presetSuffix.value = settingStore.domainList[0]
 +  addForm.suffix = settingStore.domainList[0]
    showAdd.value = true
    setTimeout(() => {
      addRef.value.focus()
-@@ -683,6 +710,10 @@ path[fill="#ffdda1"] {
+@@ -683,6 +732,10 @@ path[fill="#ffdda1"] {
    pointer-events: none;
  }
  
